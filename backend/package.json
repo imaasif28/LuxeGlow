@@ -1,0 +1,10 @@
+{
+  "name": "aafiya-glam-studio-backend",
+  "version": "1.0.0",
+  "description": "Production-ready REST API for Aafiya Glam Studio (Cosmetics Store, Inventory, POS & Restock Alerts)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
