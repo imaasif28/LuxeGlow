@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.luxeglow.domain.model.CosmeticCategory
@@ -50,8 +51,35 @@ import com.example.luxeglow.domain.model.PaymentMethod
 import com.example.luxeglow.presentation.util.formatInr
 
 @Composable
-fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+fun CatalogScreen(
+    viewModel: CatalogViewModel? = if (LocalInspectionMode.current) null else hiltViewModel()
+) {
+    val state = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: CatalogUiState(
+        products = listOf(
+            CosmeticProduct(
+                id = "p1",
+                name = "Velvet Matte Lipstick",
+                brand = "Aafiya Glam",
+                sku = "AG-LIP-01",
+                shadeOrVariant = "Ruby Red",
+                category = CosmeticCategory.LIPSTICK,
+                price = 1299.0,
+                stockQuantity = 15,
+                lowStockThreshold = 5
+            ),
+            CosmeticProduct(
+                id = "p2",
+                name = "Radiance Hydrating Serum",
+                brand = "LuxeGlow",
+                sku = "LG-SER-01",
+                shadeOrVariant = "30ml",
+                category = CosmeticCategory.SKINCARE,
+                price = 2499.0,
+                stockQuantity = 3,
+                lowStockThreshold = 5
+            )
+        )
+    )
     var showSalesHistory by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -64,7 +92,7 @@ fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
         ) {
             OutlinedTextField(
                 value = state.searchQuery,
-                onValueChange = viewModel::onSearchChange,
+                onValueChange = { viewModel?.onSearchChange(it) },
                 placeholder = { Text("Search lipstick, serum, brand...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
@@ -84,13 +112,13 @@ fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
         ) {
             FilterChip(
                 selected = state.selectedCategory == null,
-                onClick = { viewModel.selectCategory(null) },
+                onClick = { viewModel?.selectCategory(null) },
                 label = { Text("All") }
             )
             CosmeticCategory.entries.forEach { category ->
                 FilterChip(
                     selected = state.selectedCategory == category,
-                    onClick = { viewModel.selectCategory(category) },
+                    onClick = { viewModel?.selectCategory(category) },
                     label = { Text(category.displayName) }
                 )
             }
@@ -115,7 +143,7 @@ fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = viewModel::clearFeedback) {
+                    TextButton(onClick = { viewModel?.clearFeedback() }) {
                         Text("OK")
                     }
                 }
@@ -131,8 +159,8 @@ fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
                 ProductSaleCard(
                     product = product,
                     quantityInCart = state.cart[product.id] ?: 0,
-                    onAdd = { viewModel.addToCart(product) },
-                    onRemove = { viewModel.decrementFromCart(product.id) }
+                    onAdd = { viewModel?.addToCart(product) },
+                    onRemove = { viewModel?.decrementFromCart(product.id) }
                 )
             }
         }
@@ -142,8 +170,8 @@ fun CatalogScreen(viewModel: CatalogViewModel = hiltViewModel()) {
                 itemCount = state.cartItemCount,
                 total = state.cartTotal,
                 selectedPayment = state.selectedPaymentMethod,
-                onSelectPayment = viewModel::selectPaymentMethod,
-                onCheckout = viewModel::checkout
+                onSelectPayment = { viewModel?.selectPaymentMethod(it) },
+                onCheckout = { viewModel?.checkout() }
             )
         }
     }

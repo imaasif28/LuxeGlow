@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.luxeglow.domain.model.CosmeticCategory
@@ -42,8 +43,10 @@ import com.example.luxeglow.domain.model.CosmeticProduct
 import com.example.luxeglow.presentation.util.formatInr
 
 @Composable
-fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+fun InventoryScreen(
+    viewModel: InventoryViewModel? = if (LocalInspectionMode.current) null else hiltViewModel()
+) {
+    val state = viewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: InventoryUiState()
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -73,7 +76,7 @@ fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel()) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = viewModel::clearMessage) { Text("OK") }
+                        TextButton(onClick = { viewModel?.clearMessage() }) { Text("OK") }
                     }
                 }
             }
@@ -85,7 +88,7 @@ fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel()) {
                 items(state.products, key = { it.id }) { product ->
                     InventoryItemCard(
                         product = product,
-                        onAdjust = { delta -> viewModel.adjustStock(product.id, delta) }
+                        onAdjust = { delta -> viewModel?.adjustStock(product.id, delta) }
                     )
                 }
             }
@@ -96,7 +99,7 @@ fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel()) {
         AddProductDialog(
             onDismiss = { showAddDialog = false },
             onSave = { name, brand, sku, shade, category, price, stock, threshold ->
-                viewModel.addProduct(name, brand, sku, shade, category, price, stock, threshold)
+                viewModel?.addProduct(name, brand, sku, shade, category, price, stock, threshold)
                 showAddDialog = false
             }
         )

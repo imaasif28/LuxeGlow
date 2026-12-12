@@ -29,11 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.luxeglow.domain.model.User
+import com.example.luxeglow.domain.model.UserRole
 import com.example.luxeglow.presentation.alerts.RestockAlertsScreen
 import com.example.luxeglow.presentation.auth.AuthScreen
 import com.example.luxeglow.presentation.catalog.CatalogScreen
 import com.example.luxeglow.presentation.inventory.InventoryScreen
 import com.example.luxeglow.presentation.reports.ReportsScreen
+import com.example.luxeglow.presentation.theme.LuxeGlowTheme
 import com.example.luxeglow.presentation.users.UsersScreen
 
 private enum class LuxeGlowTab(val label: String, val icon: ImageVector) {
@@ -44,29 +48,41 @@ private enum class LuxeGlowTab(val label: String, val icon: ImageVector) {
     USERS("Users", Icons.Default.People)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LuxeGlowRoot(mainViewModel: MainViewModel = hiltViewModel()) {
     val user by mainViewModel.currentUser.collectAsStateWithLifecycle()
     val alertCount by mainViewModel.unacknowledgedAlertCount.collectAsStateWithLifecycle()
 
-    val currentUser = user
-    if (currentUser == null) {
+    LuxeGlowRootContent(
+        user = user,
+        alertCount = alertCount,
+        onSignOut = mainViewModel::signOut
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LuxeGlowRootContent(
+    user: User?,
+    alertCount: Int,
+    onSignOut: () -> Unit = {}
+) {
+    if (user == null) {
         AuthScreen()
         return
     }
 
-    val visibleTabs = remember(currentUser.role) {
+    val visibleTabs = remember(user.role) {
         buildList {
             add(LuxeGlowTab.SHOP)
-            if (currentUser.role.canManageInventory) add(LuxeGlowTab.INVENTORY)
-            if (currentUser.role.canViewRestockAlerts) add(LuxeGlowTab.ALERTS)
-            if (currentUser.role.canViewReports) add(LuxeGlowTab.REPORTS)
-            if (currentUser.role.canManageUsers) add(LuxeGlowTab.USERS)
+            if (user.role.canManageInventory) add(LuxeGlowTab.INVENTORY)
+            if (user.role.canViewRestockAlerts) add(LuxeGlowTab.ALERTS)
+            if (user.role.canViewReports) add(LuxeGlowTab.REPORTS)
+            if (user.role.canManageUsers) add(LuxeGlowTab.USERS)
         }
     }
 
-    var selectedTab by remember(currentUser.id) { mutableStateOf(LuxeGlowTab.SHOP) }
+    var selectedTab by remember(user.id) { mutableStateOf(LuxeGlowTab.SHOP) }
     if (selectedTab !in visibleTabs) {
         selectedTab = LuxeGlowTab.SHOP
     }
@@ -76,12 +92,12 @@ fun LuxeGlowRoot(mainViewModel: MainViewModel = hiltViewModel()) {
             TopAppBar(
                 title = {
                     Text(
-                        text = "${selectedTab.label} • ${currentUser.role.displayName}",
+                        text = "${selectedTab.label} • ${user.role.displayName}",
                         style = MaterialTheme.typography.titleMedium
                     )
                 },
                 actions = {
-                    IconButton(onClick = mainViewModel::signOut) {
+                    IconButton(onClick = onSignOut) {
                         Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sign Out")
                     }
                 }
@@ -119,5 +135,21 @@ fun LuxeGlowRoot(mainViewModel: MainViewModel = hiltViewModel()) {
                 LuxeGlowTab.USERS -> UsersScreen()
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LuxeGlowRootPreview() {
+    LuxeGlowTheme {
+        LuxeGlowRootContent(
+            user = User(
+                id = "user-admin",
+                name = "Maya Lin",
+                email = "maya.admin@aafiyaglam.com",
+                role = UserRole.ADMIN
+            ),
+            alertCount = 3
+        )
     }
 }
